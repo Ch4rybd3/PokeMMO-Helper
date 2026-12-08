@@ -1,8 +1,11 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-// Relative base so the build works on GitHub Pages (/PokeMMO-Helper/) and locally.
+const API = process.env.API_URL || `http://127.0.0.1:${process.env.API_PORT || 8787}`;
+
 export default defineConfig({
-  base: './',
   plugins: [svelte()],
+  server: {
+    proxy: { '/api': { target: API, changeOrigin: false } },
+  },
 });

@@ -2,17 +2,21 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { href, navigate } from '../../lib/router.svelte.js';
   import { iconUrl } from '../../lib/pokemon.js';
-  import { isOwner } from '../../lib/auth.svelte.js';
+  import { auth, canWrite } from '../../lib/auth.svelte.js';
   import UserBadge from '../../components/UserBadge.svelte';
   import { guides, newGuide, removeGuide, addGuide } from './store.svelte.js';
-  import { loadIndex, pending } from './published.svelte.js';
+  import { listGuides, serverRev } from './server.svelte.js';
 
   let { core } = $props();
   let fileInput;
   let published = $state(null);
+  let loadError = $state('');
   $effect(() => {
-    pending.index; // reload when this session publishes
-    loadIndex().then((i) => (published = i));
+    serverRev.n; // reload after a write
+    auth.user; // and when logging in / out
+    listGuides()
+      .then((i) => ((published = i), (loadError = '')))
+      .catch((e) => ((published = []), (loadError = e.message)));
   });
 
   function create() {
@@ -26,6 +30,8 @@
       const g = JSON.parse(await f.text());
       if (!Array.isArray(g.blocks)) throw new Error('Invalid guide file');
       const c = addGuide(g);
+      delete c.serverId;
+      delete c.serverPublished;
       delete c.publishedId;
       navigate('/guide/edit', { id: c.id });
     } catch (err) {
@@ -52,16 +58,19 @@
 <h1>📘 {t('guide.published')}</h1>
 {#if published === null}
   <p class="muted">{t('common.loading')}</p>
+{:else if loadError}
+  <p class="error">{t('guide.serverDown')} ({loadError})</p>
 {:else if !published.length}
   <p class="muted">{t('guide.noPublished')}</p>
 {:else}
   <div class="grid">
     {#each published as g (g.id)}
-      <a class="panel card" href={href('/guide/p', { id: g.id })}>
+      <a class="panel card" class:draft={!g.published} href={href('/guide/p', { id: g.id })}>
         <span class="title">{g.title || t('guide.untitled')}</span>
         {@render mons(g.mons || [])}
         <div class="foot">
-          <UserBadge login={g.author} small />
+          {#if g.author}<UserBadge login={g.author.login} role={g.author.role} small />{:else}<span></span>{/if}
+          {#if !g.published}<span class="badge">🔒 {t('guide.private')}</span>{/if}
           <small class="muted">{new Date(g.updated).toLocaleDateString()}</small>
         </div>
       </a>
@@ -75,7 +84,7 @@
   <button onclick={() => fileInput.click()}>{t('guide.importJson')}</button>
   <input type="file" accept=".json,application/json" bind:this={fileInput} onchange={importFile} hidden />
 </div>
-<p class="muted small">{isOwner() ? t('guide.draftsOwner') : t('guide.draftsLocal')}</p>
+<p class="muted small">{canWrite() ? t('guide.draftsOwner') : t('guide.draftsLocal')}</p>
 
 {#if !guides.length}
   <p class="muted">{t('guide.empty')}</p>
@@ -87,7 +96,7 @@
         {@render mons(draftMons(g))}
         <div class="foot">
           <small class="muted">
-            {#if g.publishedId}<span class="pub">● {t('guide.isPublished')}</span> ·{/if}
+            {#if g.serverId}<span class="pub" class:priv={!g.serverPublished}>● {g.serverPublished ? t('guide.isPublished') : t('guide.onServer')}</span> ·{/if}
             {new Date(g.updated).toLocaleString()}
           </small>
           <button class="ghost" onclick={() => confirm(t('guide.confirmDelete')) && removeGuide(g.id)} title={t('common.delete')}>🗑</button>
@@ -153,5 +162,15 @@
   }
   .pub {
     color: var(--good);
+  }
+  .pub.priv {
+    color: var(--muted);
+  }
+  .card.draft {
+    border-style: dashed;
+  }
+  .badge {
+    font-size: 0.75rem;
+    color: var(--muted);
   }
 </style>

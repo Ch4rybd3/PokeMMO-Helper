@@ -1,9 +1,9 @@
 <script>
   import { login } from '../lib/auth.svelte.js';
   import { t } from '../lib/i18n.svelte.js';
-  import { CONFIG } from '../config.js';
   let { onclose } = $props();
-  let token = $state('');
+  let name = $state('');
+  let password = $state('');
   let error = $state('');
   let busy = $state(false);
 
@@ -12,10 +12,10 @@
     busy = true;
     error = '';
     try {
-      await login(token);
+      await login(name.trim(), password);
       onclose();
     } catch (err) {
-      error = err.message;
+      error = err.status === 401 ? t('auth.wrong') : err.message;
     }
     busy = false;
   }
@@ -24,19 +24,19 @@
 <div class="backdrop" onclick={onclose} role="presentation"></div>
 <form class="panel dlg" onsubmit={submit}>
   <h2>{t('auth.title')}</h2>
-  <p class="muted">{t('auth.help')}</p>
-  <ol class="muted small">
-    <li>
-      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>
-    </li>
-    <li>{t('auth.step2', { repo: CONFIG.repo })}</li>
-    <li>{t('auth.step3')}</li>
-  </ol>
-  <input type="password" bind:value={token} placeholder="github_pat_…" autocomplete="off" />
-  <p class="muted small">{t('auth.storage')}</p>
+  <p class="muted small">{t('auth.help')}</p>
+  <label class="field">
+    <span>{t('auth.loginName')}</span>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input bind:value={name} autocomplete="username" autofocus />
+  </label>
+  <label class="field">
+    <span>{t('auth.password')}</span>
+    <input type="password" bind:value={password} autocomplete="current-password" />
+  </label>
   {#if error}<p class="error">{error}</p>{/if}
   <div class="row">
-    <button class="primary" disabled={!token.trim() || busy}>{busy ? '…' : t('auth.login')}</button>
+    <button class="primary" disabled={!name.trim() || !password || busy}>{busy ? '…' : t('auth.login')}</button>
     <button type="button" onclick={onclose}>{t('common.cancel')}</button>
   </div>
 </form>
@@ -54,21 +54,20 @@
     top: 12vh;
     left: 50%;
     transform: translateX(-50%);
-    width: min(480px, calc(100vw - 2rem));
+    width: min(400px, calc(100vw - 2rem));
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.7rem;
     box-shadow: var(--shadow);
   }
-  h2 {
-    margin: 0;
-  }
+  h2,
   p {
     margin: 0;
   }
-  ol {
-    margin: 0;
-    padding-left: 1.2rem;
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
   .small {
     font-size: 0.82rem;

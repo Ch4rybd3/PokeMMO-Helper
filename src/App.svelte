@@ -53,13 +53,16 @@
     <button class="icon" title={t('settings.theme')} aria-label={t('settings.theme')} onclick={() => (settings.theme = settings.theme === 'dark' ? 'light' : 'dark')}>{settings.theme === 'dark' ? '☀️' : '🌙'}</button>
     {#if auth.user}
       <div class="user">
-        <button class="ghost" onclick={() => (showUser = !showUser)}><UserBadge login={auth.user.login} avatar={auth.user.avatar} small /></button>
+        <button class="ghost" onclick={() => (showUser = !showUser)}><UserBadge login={auth.user.login} role={auth.user.role} small /></button>
         {#if showUser}
           <div class="menu panel">
-            <button class="ghost" onclick={() => { logout(); showUser = false; }}>{t('auth.logout')}</button>
+            <a class="ghost item" href={href('/admin')} onclick={() => (showUser = false)}>👤 {t('admin.name')}</a>
+            <button class="ghost item" onclick={() => { logout(); showUser = false; }}>{t('auth.logout')}</button>
           </div>
         {/if}
       </div>
+    {:else if auth.ready && !auth.offline}
+      <button class="ghost login" onclick={() => (showLogin = true)}>🔑 <span>{t('auth.login')}</span></button>
     {/if}
     <button class="icon" title={t('nav.settings')} aria-label={t('nav.settings')} onclick={() => (showSettings = !showSettings)}>⚙</button>
   </div>
@@ -100,7 +103,7 @@
 </main>
 
 <footer>
-  <span class="by">{t('footer.by')} <UserBadge login="Ch4rybd3" small /></span>
+  <span class="by">{t('footer.by')} <UserBadge login="Ch4rybd3" role="owner" small /></span>
   <span class="muted">
     {#if meta}{t('footer.data')}: dump {new Date(meta.importedAt).toLocaleDateString()} · {meta.hash}{/if}
   </span>
@@ -209,7 +212,18 @@
   .user > button {
     padding: 0.2rem 0.4rem;
   }
+  .menu .item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    white-space: nowrap;
+    padding: 0.4rem 0.6rem;
+    color: var(--text);
+    text-decoration: none;
+  }
   .menu {
+    display: flex;
+    flex-direction: column;
     position: absolute;
     right: 0;
     top: calc(100% + 4px);
@@ -218,6 +232,7 @@
     box-shadow: var(--shadow);
   }
   @media (max-width: 1250px) {
+    .login span,
     .search span,
     .search kbd {
       display: none;

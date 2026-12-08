@@ -4,8 +4,8 @@
   import { guides, removeGuide, encodeGuide, downloadJson } from './store.svelte.js';
   import { guideToText, importPaste, uid } from '../../lib/showdown.js';
   import GuideDoc from './GuideDoc.svelte';
-  import { auth, isOwner } from '../../lib/auth.svelte.js';
-  import { publishGuide, unpublishGuide } from './published.svelte.js';
+  import { canWrite } from '../../lib/auth.svelte.js';
+  import { saveToServer, setPublished } from './server.svelte.js';
 
   let { core, id } = $props();
   let guide = $derived(guides.find((g) => g.id === id));
@@ -59,27 +59,30 @@
     }
   }
   let busy = $state(false);
-  async function publish() {
+  // legacy drafts (GitHub era)
+  $effect(() => {
+    if (guide?.publishedId) delete guide.publishedId;
+  });
+  let dirty = $derived(!!guide?.serverId && guide.updated > (guide.syncedAt || 0) + 1000);
+  async function run(fn, okMsg) {
     busy = true;
     try {
-      guide.publishedId = await publishGuide(guide, auth.user);
-      flash(t('guide.publishedOk'));
+      await fn();
+      flash(okMsg);
     } catch (e) {
       alert(e.message);
     }
     busy = false;
   }
-  async function unpublish() {
+  const save = () => run(() => saveToServer(guide, !!guide.serverPublished), t('guide.savedOk'));
+  const publish = () => run(() => saveToServer(guide, true), t('guide.publishedOk'));
+  const saveDraft = () => run(() => saveToServer(guide, false), t('guide.savedOk'));
+  function unpublish() {
     if (!confirm(t('guide.confirmUnpublish'))) return;
-    busy = true;
-    try {
-      await unpublishGuide(guide.publishedId, auth.user);
-      delete guide.publishedId;
-      flash(t('guide.unpublishedOk'));
-    } catch (e) {
-      alert(e.message);
-    }
-    busy = false;
+    run(async () => {
+      await setPublished(guide.serverId, false);
+      guide.serverPublished = false;
+    }, t('guide.unpublishedOk'));
   }
   function del() {
     if (!confirm(t('guide.confirmDelete'))) return;
@@ -103,11 +106,18 @@
       <button class:on={editing} onclick={() => (editing = true)}>✎ {t('guide.editMode')}</button>
     </div>
     <button onclick={() => (showImport = !showImport)}>📥 {t('guide.importPaste')}</button>
-    {#if isOwner()}
-      <button class="primary" onclick={publish} disabled={busy}>🌐 {guide.publishedId ? t('guide.update') : t('guide.publish')}</button>
-      {#if guide.publishedId}
-        <a class="btnlink" href={href('/guide/p', { id: guide.publishedId })}>↗</a>
-        <button onclick={unpublish} disabled={busy}>{t('guide.unpublish')}</button>
+    {#if canWrite()}
+      {#if !guide.serverId}
+        <button class="primary" onclick={publish} disabled={busy}>🌐 {t('guide.publish')}</button>
+        <button onclick={saveDraft} disabled={busy} title={t('guide.saveDraftHelp')}>🔒 {t('guide.saveDraft')}</button>
+      {:else}
+        <button class="primary" onclick={save} disabled={busy || !dirty}>☁ {dirty ? t('guide.update') : t('guide.upToDate')}</button>
+        {#if guide.serverPublished}
+          <button onclick={unpublish} disabled={busy}>{t('guide.unpublish')}</button>
+        {:else}
+          <button onclick={publish} disabled={busy}>🌐 {t('guide.publish')}</button>
+        {/if}
+        <a class="btnlink" href={href('/guide/p', { id: guide.serverId })} title={t('guide.viewOnline')}>↗</a>
       {/if}
     {/if}
     <button onclick={share}>🔗 {t('common.share')}</button>

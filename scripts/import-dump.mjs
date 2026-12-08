@@ -4,10 +4,11 @@
  *
  * Usage:
  *   npm run import-dump -- path/to/dump.zip [--keep]
- *   npm run import-dump -- path/to/dump-folder [--keep]
+ *   npm run import-dump -- path/to/dump-folder [--keep] [--out <assets dir>]
  *
  * Reads the official PokeMMO mod-tools dump, keeps only what the app needs,
- * writes compact data to public/data and filtered sprites to public/sprites,
+ * writes compact data to <out>/data and filtered sprites to <out>/sprites (default out: public/),
+ * swapping the new folders in atomically,
  * computes a changelog against the previous import, then deletes the source
  * (zip or folder) unless --keep is given.
  */
@@ -18,12 +19,17 @@ import crypto from 'node:crypto';
 import { unzipSync } from 'fflate';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const OUT_DATA = path.join(ROOT, 'public', 'data');
-const OUT_SPR = path.join(ROOT, 'public', 'sprites');
-
 const args = process.argv.slice(2);
 const keep = args.includes('--keep');
-const src = args.find((a) => !a.startsWith('--'));
+const outIdx = args.indexOf('--out');
+const OUT = path.resolve(outIdx >= 0 ? args[outIdx + 1] : process.env.ASSETS_DIR || path.join(ROOT, 'public'));
+const FINAL_DATA = path.join(OUT, 'data');
+const FINAL_SPR = path.join(OUT, 'sprites');
+// written to a staging folder, then swapped in (the server keeps serving the old data meanwhile)
+const STAGE = path.join(OUT, '.import-staging');
+const OUT_DATA = path.join(STAGE, 'data');
+const OUT_SPR = path.join(STAGE, 'sprites');
+const src = args.find((a, i) => !a.startsWith('--') && i !== outIdx + 1);
 if (!src) {
   console.error('Usage: npm run import-dump -- <dump.zip | dump folder> [--keep]');
   process.exit(1);
@@ -228,7 +234,7 @@ for (const reg of Object.values(regions)) {
 // ---------------------------------------------------------------- changelog vs previous import
 function loadPrev(rel) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(OUT_DATA, rel), 'utf8'));
+    return JSON.parse(fs.readFileSync(path.join(FINAL_DATA, rel), 'utf8'));
   } catch {
     return null;
   }
@@ -305,7 +311,7 @@ const prevChangelog = (() => {
 })();
 
 // ---------------------------------------------------------------- write data
-fs.rmSync(OUT_DATA, { recursive: true, force: true });
+fs.rmSync(STAGE, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT_DATA, 'encounters'), { recursive: true });
 const write = (rel, obj) => fs.writeFileSync(path.join(OUT_DATA, rel), JSON.stringify(obj));
 
@@ -332,7 +338,6 @@ if (hadPrev && prevMeta?.hash !== hash) {
 write('changelog.json', prevChangelog.slice(0, 20));
 
 // ---------------------------------------------------------------- sprites
-fs.rmSync(OUT_SPR, { recursive: true, force: true });
 const dirs = { front: 'front', shiny: 'front-shiny', icon: 'icons', iconShiny: 'icons-shiny', item: 'items' };
 for (const d of Object.values(dirs)) fs.mkdirSync(path.join(OUT_SPR, d), { recursive: true });
 let nSpr = 0;
@@ -359,8 +364,18 @@ for (const ic of iconIds) copy(`sprites/itemicons/${ic}.png`, dirs.item, `${ic}.
 const dirSize = (d) =>
   fs.readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? dirSize(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
 const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
-console.log(`Data:    ${mb(dirSize(OUT_DATA))} → public/data`);
-console.log(`Sprites: ${nSpr} files, ${mb(dirSize(OUT_SPR))} → public/sprites`);
+console.log(`Data:    ${mb(dirSize(OUT_DATA))} → ${FINAL_DATA}`);
+console.log(`Sprites: ${nSpr} files, ${mb(dirSize(OUT_SPR))} → ${FINAL_SPR}`);
+
+// swap staging → live
+for (const [stage, final] of [[OUT_SPR, FINAL_SPR], [OUT_DATA, FINAL_DATA]]) {
+  const old = final + '.old';
+  fs.rmSync(old, { recursive: true, force: true });
+  if (fs.existsSync(final)) fs.renameSync(final, old);
+  fs.renameSync(stage, final);
+  fs.rmSync(old, { recursive: true, force: true });
+}
+fs.rmSync(STAGE, { recursive: true, force: true });
 console.log(`Regions: ${regionIndex.map((r) => `${r.name} (${r.locations.length})`).join(', ')}`);
 if (hadPrev) console.log(`Changes: +${added.length} / -${removed.length} encounters, ${newSpecies.length} new species, ${speciesChanges.length} species & ${moveChanges.length} moves changed`);
 

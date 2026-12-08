@@ -1,25 +1,47 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
   import { href, navigate } from '../../lib/router.svelte.js';
-  import { isOwner } from '../../lib/auth.svelte.js';
+  import { auth } from '../../lib/auth.svelte.js';
   import UserBadge from '../../components/UserBadge.svelte';
   import { guides, addGuide } from './store.svelte.js';
-  import { loadPublished } from './published.svelte.js';
+  import { getGuide, setPublished, deleteFromServer } from './server.svelte.js';
   import GuideDoc from './GuideDoc.svelte';
 
   let { core, id } = $props();
   let guide = $state(undefined);
   $effect(() => {
-    loadPublished(id).then((g) => (guide = g));
+    auth.user;
+    getGuide(id)
+      .then((g) => (guide = g))
+      .catch(() => (guide = null));
   });
 
   function edit() {
-    let draft = guides.find((g) => g.publishedId === id);
+    let draft = guides.find((g) => g.serverId === id);
+    // local copy untouched since the last sync but older than the server: refresh it
+    if (draft && draft.syncedAt && draft.updated <= draft.syncedAt + 1000 && guide.updated > draft.syncedAt) {
+      draft.title = guide.title;
+      draft.blocks = $state.snapshot(guide.blocks);
+      draft.syncedAt = Date.now();
+      draft.updated = draft.syncedAt;
+    }
     if (!draft) {
       draft = addGuide(guide);
-      draft.publishedId = id;
+      draft.serverId = id;
+      draft.syncedAt = Date.now();
     }
+    draft.serverPublished = guide.published;
     navigate('/guide/edit', { id: draft.id });
+  }
+  async function togglePublish() {
+    await setPublished(id, !guide.published);
+    guide.published = !guide.published;
+  }
+  async function del() {
+    if (!confirm(t('guide.confirmServerDelete'))) return;
+    await deleteFromServer(id);
+    for (const g of guides) if (g.serverId === id) g.serverId = null;
+    navigate('/guide');
   }
 </script>
 
@@ -31,8 +53,16 @@
   <div class="bar panel">
     <a href={href('/guide')} class="back">←</a>
     <h1>{guide.title}</h1>
-    <span class="muted small">{t('guide.by')} <UserBadge login={guide.author} small /> · {new Date(guide.updated).toLocaleDateString()}</span>
-    {#if isOwner()}<button class="primary" onclick={edit}>✎ {t('common.edit')}</button>{/if}
+    <span class="muted small">
+      {#if guide.author}{t('guide.by')} <UserBadge login={guide.author.login} role={guide.author.role} small /> ·{/if}
+      {new Date(guide.updated).toLocaleDateString()}
+      {#if !guide.published}· 🔒 {t('guide.private')}{/if}
+    </span>
+    {#if guide.canEdit}
+      <button class="primary" onclick={edit}>✎ {t('common.edit')}</button>
+      <button onclick={togglePublish}>{guide.published ? t('guide.unpublish') : '🌐 ' + t('guide.publish')}</button>
+      <button class="ghost" onclick={del} title={t('common.delete')}>🗑</button>
+    {/if}
   </div>
   <GuideDoc {core} {guide} editing={false} />
 {/if}

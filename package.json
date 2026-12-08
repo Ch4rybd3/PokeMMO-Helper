@@ -4,20 +4,26 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:api": "node --watch-path=server server/index.mjs",
     "build": "vite build",
-    "preview": "vite preview",
-    "import-dump": "node scripts/import-dump.mjs"
+    "start": "node server/index.mjs",
+    "import-dump": "node scripts/import-dump.mjs",
+    "user": "node server/cli.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "fflate": "^0.8.4",
     "svelte": "^5.60.2",
     "vite": "^8.0.0"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
     "lz-string": "^1.5.0",
-    "marked": "^18.4.1"
+    "marked": "^18.4.1",
+    "fflate": "^0.8.4"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

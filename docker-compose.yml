@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - pmh-data:/app/var # database + imported game data
+    ports:
+      - "127.0.0.1:8787:8787" # local only: the tunnel exposes it
+
+  # Cloudflare Tunnel: create a tunnel in Zero Trust → Networks → Tunnels,
+  # route your hostname to http://app:8787 and put the token in .env (TUNNEL_TOKEN).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - app
+    profiles: ["tunnel"]
+
+volumes:
+  pmh-data:

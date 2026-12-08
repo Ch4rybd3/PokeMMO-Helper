@@ -1,0 +1,8 @@
+node_modules
+dist
+dump
+var
+*.zip
+.git
+.claude
+.env

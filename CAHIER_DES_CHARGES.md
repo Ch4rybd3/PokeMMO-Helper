@@ -1,6 +1,6 @@
 # PokeMMO Companion — Cahier des charges (brouillon v0.1)
 
-> Webapp statique hébergée sur GitHub Pages, outil communautaire pour les joueurs de PokeMMO.
+> Webapp auto-hébergée (serveur Node + SQLite, derrière un tunnel Cloudflare), outil communautaire pour les joueurs de PokeMMO.
 > Signature : **Ch4rybd3** (pied de page, coin bas).
 > Statut : **brouillon à valider ensemble** — les points marqués ❓ attendent une décision.
 
@@ -277,3 +277,17 @@ Voir la section 5.
 - Signification du `rarity_flags = 512`.
 - Pourcentages des objets tenus (absents du dump).
 - Modules de la banque d'idées (section 5).
+
+## 10. V3 — auto-hébergement (livrée)
+
+GitHub Pages abandonné : le projet tourne sur un serveur personnel (Docker + tunnel Cloudflare, nom de domaine perso).
+
+- [x] Serveur Node sans dépendance (`server/`) : API REST + fichiers statiques + données du jeu.
+- [x] Base SQLite (`node:sqlite`) avec migrations : utilisateurs, sessions, guides.
+- [x] Comptes identifiant / mot de passe (scrypt), cookie de session HttpOnly, limitation des tentatives, rôles `owner` / `editor` / `user`, tag OWNER / EDITOR.
+- [x] Pas d'inscription publique : l'owner crée les comptes (mot de passe temporaire affiché une fois) ; premier owner via `npm run user`.
+- [x] Guides stockés sur le serveur : publier, enregistrer en privé, mettre à jour, dépublier, supprimer. Les brouillons des visiteurs restent locaux.
+- [x] Page « Mon compte » : changement de mot de passe ; pour l'owner, gestion des utilisateurs et import d'un `dump.zip` depuis le navigateur (import en arrière-plan, bascule atomique des données).
+- [x] Dockerfile + docker-compose (volume persistant, service `cloudflared` optionnel).
+
+Pistes suivantes : comptes joueurs (inscription sur invitation), équipes et brouillons synchronisés entre appareils, commentaires/likes sur les guides, sauvegardes automatiques de la base.

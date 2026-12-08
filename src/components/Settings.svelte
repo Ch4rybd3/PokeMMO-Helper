@@ -2,6 +2,7 @@
   import { settings } from '../lib/settings.svelte.js';
   import { t, LANGS } from '../lib/i18n.svelte.js';
   import { auth, logout } from '../lib/auth.svelte.js';
+  import { href } from '../lib/router.svelte.js';
   import UserBadge from './UserBadge.svelte';
   let { onclose, onlogin } = $props();
 </script>
@@ -35,11 +36,18 @@
   <div class="account">
     <h3>{t('auth.account')}</h3>
     {#if auth.user}
-      <UserBadge login={auth.user.login} avatar={auth.user.avatar} />
-      <button onclick={logout}>{t('auth.logout')}</button>
+      <UserBadge login={auth.user.login} role={auth.user.role} />
+      <div class="btns">
+        <a class="btn" href={href('/admin')} onclick={onclose}>👤 {t('admin.name')}</a>
+        <button onclick={logout}>{t('auth.logout')}</button>
+      </div>
     {:else}
       <p class="muted small">{t('auth.noAccounts')}</p>
-      <button onclick={onlogin}>🔑 {t('auth.adminLogin')}</button>
+      {#if auth.offline}
+        <p class="muted small">{t('auth.offline')}</p>
+      {:else}
+        <button onclick={onlogin}>🔑 {t('auth.login')}</button>
+      {/if}
     {/if}
   </div>
 </aside>
@@ -91,6 +99,17 @@
   .small {
     font-size: 0.82rem;
     margin: 0;
+  }
+  .btns {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .btn {
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text);
   }
   label.row {
     flex-direction: row;

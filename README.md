@@ -1,6 +1,6 @@
 # PokeMMO Helper
 
-Web toolbox for [PokeMMO](https://pokemmo.com) players — static site hosted on GitHub Pages.
+Web toolbox for [PokeMMO](https://pokemmo.com) players — self-hosted Node server (API + SQLite) with a Svelte front-end.
 Made by **Ch4rybd3**.
 
 ## Modules
@@ -19,36 +19,78 @@ Made by **Ch4rybd3**.
 
 Global search: **Ctrl+K** (or `/`). Light / dark theme toggle in the header.
 
-## Accounts (OWNER)
+## Accounts
 
-Only the site owner has an account for now (`src/config.js` → `owners`). Log in from ⚙ Settings → *Admin login* with a GitHub **fine-grained token** limited to this repository with *Contents: Read and write*. Publishing a guide commits `public/guides/<id>.json` and `public/guides/index.json`; GitHub Pages redeploys in about a minute. The token is stored only in the browser.
+Accounts live in the server's SQLite database. Roles:
 
-New modules: add a folder `src/modules/<id>/` with an `index.js` manifest (see `src/modules/types.d.ts`) — it is picked up automatically (menu, home page, routing).
+| Role | Can |
+|---|---|
+| `owner` | everything: manage users, upload a new `dump.zip`, edit/delete every guide. Shown with an **OWNER** tag. |
+| `editor` | publish guides and edit their own (tag **EDITOR**). |
+| `user` | player account, reserved for future features. |
+
+Visitors use every tool without an account; their guide drafts and teams stay in their browser.
+There is no public sign-up: the owner creates accounts in **My account → Users** (a temporary password is shown once).
+
+Create the first owner account on the server (asks for the password, 10+ characters):
+
+```bash
+npm run user -- create Ch4rybd3 --role owner
+# Docker:  docker compose exec app npm run user -- create Ch4rybd3 --role owner
+```
+
+Other commands: `npm run user -- list | passwd <login> | role <login> <role> | delete <login>`.
+
+Security: scrypt password hashes, random session token in an HttpOnly/SameSite cookie (stored hashed, 30-day sliding expiry, `Secure` behind https), login throttling per IP, same-origin check on writes, strict CSP.
+
+## Guides
+
+Everyone can write guides locally (browser storage, share links, JSON export).
+Owners/editors can **Publish** a draft (visible to everyone) or **Save privately** (stored on the server, visible only to them) and later update, unpublish or delete it.
 
 ## Updating the game data
 
-Data comes from the official PokeMMO mod-tools dump. Only what the app needs is kept (~7 MB instead of ~166 MB).
+Data comes from the official PokeMMO mod-tools dump. Only what the app needs is kept (~18 MB instead of ~166 MB).
 
-**Locally**
+- **From the site**: *My account → Game data* → upload `dump.zip`. The server imports it in the background (the site keeps serving the previous data), records the changelog and deletes the zip.
+- **From the command line**: `npm run import-dump -- path/to/dump.zip [--keep] [--out <assets dir>]` (default output: `public/`).
 
-```bash
-npm install
-npm run import-dump -- path/to/dump.zip      # or a dump folder; add --keep to keep the source
-```
+## Running it
 
-The importer writes `public/data/*.json` and `public/sprites/**`, records a changelog (new/removed encounters) shown on the home page, then deletes the source zip/folder.
-
-**From GitHub only**: upload `dump.zip` at the root of the repo — the deploy workflow imports it, commits the clean data, removes the zip and redeploys.
-
-## Development
+### Development
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
-npm run build     # → dist/
+npm run user -- create <login> --role owner   # once, creates var/pmh.sqlite
+npm run dev                                     # API on :8787 + Vite on http://localhost:5173
 ```
 
-Stack: Svelte 5 + Vite, hash routing, everything stored client-side (localStorage). Animated sprites are loaded from Pokémon Showdown with the dump PNGs as fallback.
+### Production (Docker, recommended)
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app npm run user -- create Ch4rybd3 --role owner
+```
+
+The app listens on `127.0.0.1:8787`. Everything persistent (database + imported game data) is in the `pmh-data` volume (`/app/var`). Backup: `docker compose cp app:/app/var ./pmh-backup`.
+
+**Cloudflare Tunnel**: create a tunnel in Cloudflare Zero Trust, add a public hostname (e.g. `pokemmo.example.com`) pointing to `http://app:8787`, put the token in `.env` (`TUNNEL_TOKEN=…`), keep `TRUST_PROXY=1`, then `docker compose --profile tunnel up -d`.
+
+### Production without Docker
+
+Node ≥ 22.13 (uses the built-in `node:sqlite`):
+
+```bash
+npm ci && npm run build
+npm start          # env: PORT, DB_FILE, ASSETS_DIR, STATIC_DIR, TRUST_PROXY… (see server/config.mjs)
+```
+
+## Project layout
+
+- `src/` — Svelte 5 front-end, hash routing. New modules: add `src/modules/<id>/index.js` (manifest, see `src/modules/types.d.ts`); it is picked up automatically.
+- `server/` — dependency-free Node HTTP server: `index.mjs` (static + API), `routes.mjs` (REST API), `auth.mjs`, `db.mjs` (SQLite + migrations), `cli.mjs` (accounts).
+- `scripts/import-dump.mjs` — dump importer.
 
 Editable game rules: risk lists in `src/lib/risks.js`, breeding defaults in `src/lib/settings.svelte.js`, season/time-of-day clock in `src/lib/clock.svelte.js`.
 

@@ -3,3 +3,7 @@ dist/
 dump/
 *.zip
 .DS_Store
+var/
+.env
+public/.import-staging/
+*.old/

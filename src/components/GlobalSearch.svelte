@@ -5,7 +5,7 @@
   import { iconUrl, itemIconUrl, TYPE_COLORS } from '../lib/pokemon.js';
   import { modules } from '../modules/registry.js';
   import { guides } from '../modules/guide/store.svelte.js';
-  import { loadIndex } from '../modules/guide/published.svelte.js';
+  import { listGuides } from '../modules/guide/server.svelte.js';
 
   let { onclose } = $props();
   let q = $state('');
@@ -14,7 +14,7 @@
   let published = $state([]);
   let input;
   loadCore().then((c) => (core = c));
-  loadIndex().then((i) => (published = i));
+  listGuides().then((i) => (published = i)).catch(() => {});
   $effect(() => input?.focus());
 
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -36,7 +36,7 @@
     add('search.moves', core.moves.map((m) => ({ label: m.name, color: TYPE_COLORS[m.type], hint: `${m.type} · ${m.cat}`, to: ['/movefinder', { m: m.id }] })), 6);
     add('search.locations', core.meta.regions.flatMap((r) => r.locations.map((l) => ({ label: l, hint: r.name, emoji: '📍', to: ['/nmls', { region: r.name, loc: l }] }))), 6);
     add('search.items', core.items.map((i) => ({ label: i.name, img: itemIconUrl(i), hint: t('search.heldBy'), to: ['/dex', { item: i.id }] })), 5);
-    add('search.guides', [...published.map((g) => ({ label: g.title, emoji: '📘', hint: g.author, to: ['/guide/p', { id: g.id }] })), ...guides.map((g) => ({ label: g.title || '—', emoji: '✎', hint: t('guide.my'), to: ['/guide/edit', { id: g.id }] }))], 5);
+    add('search.guides', [...published.map((g) => ({ label: g.title, emoji: '📘', hint: g.author?.login, to: ['/guide/p', { id: g.id }] })), ...guides.map((g) => ({ label: g.title || '—', emoji: '✎', hint: t('guide.my'), to: ['/guide/edit', { id: g.id }] }))], 5);
     return out;
   });
   $effect(() => {
