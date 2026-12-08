@@ -31,6 +31,7 @@ export function loadCore() {
       for (const p of dex) {
         if (!dexByName.has(toId(p.name))) dexByName.set(toId(p.name), p);
         if (!dexByName.has(p.sd)) dexByName.set(p.sd, p);
+        if (!dexByName.has(toId(p.sd))) dexByName.set(toId(p.sd), p);
       }
       const movesById = new Map(moves.map((m) => [m.id, m]));
       const movesByName = new Map(moves.map((m) => [toId(m.name), m]));

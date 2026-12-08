@@ -262,6 +262,43 @@ const prevDex = loadPrev('pokedex.json');
 const prevIds = new Set((prevDex || []).map((p) => p.id));
 const newSpecies = prevDex ? pokedex.filter((p) => !prevIds.has(p.id)).map((p) => p.id) : [];
 
+// balance changes: species fields, learnsets and move stats
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const speciesChanges = [];
+if (prevDex) {
+  const prevById = new Map(prevDex.map((p) => [p.id, p]));
+  for (const p of pokedex) {
+    const o = prevById.get(p.id);
+    if (!o) continue;
+    const fields = {};
+    for (const k of ['types', 'stats', 'abilities', 'egg', 'gender', 'catch', 'ev', 'held']) if (!same(o[k], p[k])) fields[k] = [o[k], p[k]];
+    const set = (lv) => new Set(lv.map(([l, id]) => `${l}:${id}`));
+    const [ol, nl] = [set(o.lv), set(p.lv)];
+    const lvAdd = [...nl].filter((x) => !ol.has(x));
+    const lvRem = [...ol].filter((x) => !nl.has(x));
+    const listDiff = (a, b) => [b.filter((x) => !a.includes(x)), a.filter((x) => !b.includes(x))];
+    const [eggAdd, eggRem] = listDiff(o.egm, p.egm);
+    const [tmAdd, tmRem] = listDiff([...o.tm, ...o.tutor], [...p.tm, ...p.tutor]);
+    if (Object.keys(fields).length || lvAdd.length || lvRem.length || eggAdd.length || eggRem.length || tmAdd.length || tmRem.length)
+      speciesChanges.push({ id: p.id, fields, lvAdd, lvRem, eggAdd, eggRem, tmAdd, tmRem });
+  }
+}
+const prevMoves = loadPrev('moves.json');
+const moveChanges = [];
+if (prevMoves) {
+  const pm = new Map(prevMoves.map((m) => [m.id, m]));
+  for (const m of moves) {
+    const o = pm.get(m.id);
+    if (!o) {
+      moveChanges.push({ id: m.id, added: true });
+      continue;
+    }
+    const fields = {};
+    for (const k of ['name', 'type', 'cat', 'pow', 'acc', 'pp', 'prio']) if (o[k] !== m[k]) fields[k] = [o[k], m[k]];
+    if (Object.keys(fields).length) moveChanges.push({ id: m.id, fields });
+  }
+}
+
 const prevChangelog = (() => {
   const c = loadPrev('changelog.json');
   return Array.isArray(c) ? c : [];
@@ -290,7 +327,7 @@ const meta = {
 };
 write('meta.json', meta);
 if (hadPrev && prevMeta?.hash !== hash) {
-  prevChangelog.unshift({ date: meta.importedAt, hash, added, removed, newSpecies });
+  prevChangelog.unshift({ date: meta.importedAt, hash, prevHash: prevMeta?.hash, added, removed, newSpecies, speciesChanges, moveChanges });
 }
 write('changelog.json', prevChangelog.slice(0, 20));
 
@@ -325,7 +362,7 @@ const mb = (b) => (b / 1048576).toFixed(1) + ' MB';
 console.log(`Data:    ${mb(dirSize(OUT_DATA))} → public/data`);
 console.log(`Sprites: ${nSpr} files, ${mb(dirSize(OUT_SPR))} → public/sprites`);
 console.log(`Regions: ${regionIndex.map((r) => `${r.name} (${r.locations.length})`).join(', ')}`);
-if (hadPrev) console.log(`Changes: +${added.length} / -${removed.length} encounters, ${newSpecies.length} new species`);
+if (hadPrev) console.log(`Changes: +${added.length} / -${removed.length} encounters, ${newSpecies.length} new species, ${speciesChanges.length} species & ${moveChanges.length} moves changed`);
 
 if (!keep) {
   fs.rmSync(srcPath, { recursive: true, force: true });

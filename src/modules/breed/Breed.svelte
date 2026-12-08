@@ -2,7 +2,7 @@
   import { loadCore } from '../../lib/data.js';
   import { t } from '../../lib/i18n.svelte.js';
   import { settings, resetCosts } from '../../lib/settings.svelte.js';
-  import { route, setQuery } from '../../lib/router.svelte.js';
+  import { route, setQuery, href } from '../../lib/router.svelte.js';
   import { STATS, NATURES, natureLabel, iconUrl, fmtMoney, genderLabel, TYPE_COLORS } from '../../lib/pokemon.js';
   import { plan, NATURE, BRACES } from '../../lib/breeding.js';
   import Autocomplete from '../../components/Autocomplete.svelte';
@@ -155,7 +155,7 @@
         </div>
 
         {#if p}
-          <h2>{t('breed.eggMoves')}</h2>
+          <h2>{t('breed.eggMoves')} <a class="small" href={href('/eggchain', { mon: p.id })}>🧬 {t('egg.name')} →</a></h2>
           {#if !eggMoves.length}
             <p class="muted">{t('breed.noEggMoves')}</p>
           {:else}

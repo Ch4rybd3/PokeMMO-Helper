@@ -2,13 +2,10 @@
   import { t } from '../lib/i18n.svelte.js';
   import { href } from '../lib/router.svelte.js';
   import { modules } from '../modules/registry.js';
-  import { loadCore, loadJson } from '../lib/data.js';
-  import { t as tt } from '../lib/i18n.svelte.js';
+  import { loadCore } from '../lib/data.js';
 
   let core = $state(null);
-  let changelog = $state([]);
   loadCore().then((c) => (core = c));
-  loadJson('changelog.json').then((c) => (changelog = c)).catch(() => {});
 </script>
 
 <section class="hero">
@@ -38,24 +35,7 @@
     <div><b>{core.meta.regions.reduce((s, r) => s + r.locations.length, 0)}</b><span>Locations</span></div>
   </div>
 
-  <h2>{t('home.changelog')}</h2>
-  {#if changelog.length}
-    {#each changelog.slice(0, 3) as c}
-      <details class="panel log">
-        <summary>{new Date(c.date).toLocaleDateString()} — +{c.added.length} / −{c.removed.length}, {c.newSpecies.length} new species</summary>
-        <ul>
-          {#each c.added.slice(0, 200) as a}
-            <li class="add">+ {core.dexById.get(a.p)?.name} — {a.region} / {a.loc} ({a.t}, {tt('season.' + a.s)})</li>
-          {/each}
-          {#each c.removed.slice(0, 200) as a}
-            <li class="rem">− {core.dexById.get(a.p)?.name} — {a.region} / {a.loc} ({a.t}, {tt('season.' + a.s)})</li>
-          {/each}
-        </ul>
-      </details>
-    {/each}
-  {:else}
-    <p class="muted">{t('home.noChanges')}</p>
-  {/if}
+  <p><a href={href('/changelog')}>📰 {t('log.name')} →</a></p>
 {/if}
 
 <style>
@@ -103,16 +83,5 @@
   .stats b {
     font-size: 1.5rem;
     color: var(--accent);
-  }
-  .log ul {
-    max-height: 300px;
-    overflow: auto;
-    font-size: 0.85rem;
-  }
-  .add {
-    color: var(--good);
-  }
-  .rem {
-    color: var(--bad);
   }
 </style>

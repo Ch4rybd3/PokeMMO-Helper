@@ -1,6 +1,6 @@
 <script>
-  import Autocomplete from '../../components/Autocomplete.svelte';
-  import Sprite from '../../components/Sprite.svelte';
+  import Autocomplete from '../Autocomplete.svelte';
+  import Sprite from '../Sprite.svelte';
   import { t } from '../../lib/i18n.svelte.js';
   import { STATS, NATURES, natureLabel, iconUrl, itemIconUrl, TYPE_COLORS } from '../../lib/pokemon.js';
 

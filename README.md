@@ -7,9 +7,21 @@ Made by **Ch4rybd3**.
 
 | Module | What it does |
 |---|---|
-| ✨ **NoMoreLostShinies** | Reverse Pokédex: every encounter of a location (season & time of day aware), levels, rarity, hordes, held items, abilities and the **exact wild moveset** at that level, with dangerous moves/abilities/items flagged and counters suggested. Also "where to find X". |
-| 🥚 **Poke-Breed** | Balanced breeding pyramid for N×31 (+ nature), incompressible costs (braces, everstones, gender selection), parents to gather, egg moves & compatible fathers. |
-| 📘 **Poke-Guide** | Free-form team guides: Markdown rich text, any number of Pokepastes of any size, slot options / move alternatives, `[[wikilinks]]` with tooltips, Pokepaste import (text or pokepast.es link), share link, JSON / Pokepaste export. |
+| 📕 **Pokédex** | Sortable/filterable list and full entries: stats, abilities, type defenses, evolution chain, learnsets (level/egg/tutor/TM), held items, wild locations. |
+| ✨ **NoMoreLostShinies** | Reverse Pokédex: every encounter of a location (season & time of day aware), levels, rarity, hordes, held items, abilities and the **exact wild moveset**, with dangerous moves/abilities/items flagged and counters suggested. Also "where to find X". |
+| 🥚 **Poke-Breed** | Balanced breeding pyramid for N×31 (+ nature), incompressible costs, parents to gather, egg moves & fathers. |
+| 🧬 **Egg Move Chains** | Fathers able to pass an egg move, directly or through multi-step breeding chains. |
+| 🔎 **Move Finder** | Up to 4 moves → every Pokémon able to learn them all, with how (level, egg, tutor, TM, pre-evolution) and egg-move constraints. |
+| 🛡️ **Team Builder** | Teams with the same cards/editor as the guides, defensive matchup table and offensive coverage, export to Pokepaste or guide. |
+| 📘 **Poke-Guide** | Free-form guides: Markdown rich text, unlimited Pokepastes of any size, slot options, `[[wikilinks]]`, import from text or pokepast.es. Published guides are visible to everyone; drafts stay in the browser. |
+| 📅 **Seasons & Time** | Current season / time of day, upcoming periods, Pokémon arriving or leaving next season. |
+| 📰 **Data changelog** | Encounter, species (stats, abilities, learnsets) and move changes between two dump imports. A banner shows the data version. |
+
+Global search: **Ctrl+K** (or `/`). Light / dark theme toggle in the header.
+
+## Accounts (OWNER)
+
+Only the site owner has an account for now (`src/config.js` → `owners`). Log in from ⚙ Settings → *Admin login* with a GitHub **fine-grained token** limited to this repository with *Contents: Read and write*. Publishing a guide commits `public/guides/<id>.json` and `public/guides/index.json`; GitHub Pages redeploys in about a minute. The token is stored only in the browser.
 
 New modules: add a folder `src/modules/<id>/` with an `index.js` manifest (see `src/modules/types.d.ts`) — it is picked up automatically (menu, home page, routing).
 

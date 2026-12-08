@@ -1,7 +1,7 @@
 export default {
   id: 'guide',
   path: '/guide',
-  order: 3,
+  order: 6,
   icon: '📘',
   nameKey: 'guide.name',
   descKey: 'guide.desc',

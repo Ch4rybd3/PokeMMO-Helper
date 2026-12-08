@@ -4,6 +4,8 @@
   import { guides, removeGuide, encodeGuide, downloadJson } from './store.svelte.js';
   import { guideToText, importPaste, uid } from '../../lib/showdown.js';
   import GuideDoc from './GuideDoc.svelte';
+  import { auth, isOwner } from '../../lib/auth.svelte.js';
+  import { publishGuide, unpublishGuide } from './published.svelte.js';
 
   let { core, id } = $props();
   let guide = $derived(guides.find((g) => g.id === id));
@@ -56,6 +58,29 @@
       importError = e.message;
     }
   }
+  let busy = $state(false);
+  async function publish() {
+    busy = true;
+    try {
+      guide.publishedId = await publishGuide(guide, auth.user);
+      flash(t('guide.publishedOk'));
+    } catch (e) {
+      alert(e.message);
+    }
+    busy = false;
+  }
+  async function unpublish() {
+    if (!confirm(t('guide.confirmUnpublish'))) return;
+    busy = true;
+    try {
+      await unpublishGuide(guide.publishedId, auth.user);
+      delete guide.publishedId;
+      flash(t('guide.unpublishedOk'));
+    } catch (e) {
+      alert(e.message);
+    }
+    busy = false;
+  }
   function del() {
     if (!confirm(t('guide.confirmDelete'))) return;
     removeGuide(guide.id);
@@ -78,6 +103,13 @@
       <button class:on={editing} onclick={() => (editing = true)}>✎ {t('guide.editMode')}</button>
     </div>
     <button onclick={() => (showImport = !showImport)}>📥 {t('guide.importPaste')}</button>
+    {#if isOwner()}
+      <button class="primary" onclick={publish} disabled={busy}>🌐 {guide.publishedId ? t('guide.update') : t('guide.publish')}</button>
+      {#if guide.publishedId}
+        <a class="btnlink" href={href('/guide/p', { id: guide.publishedId })}>↗</a>
+        <button onclick={unpublish} disabled={busy}>{t('guide.unpublish')}</button>
+      {/if}
+    {/if}
     <button onclick={share}>🔗 {t('common.share')}</button>
     <button onclick={copyText}>📋 {t('guide.exportText')}</button>
     <button onclick={() => downloadJson(guide)}>💾 {t('guide.exportJson')}</button>
@@ -114,6 +146,10 @@
     position: sticky;
     top: 58px;
     z-index: 30;
+  }
+  .btnlink {
+    text-decoration: none;
+    padding: 0.3rem 0.5rem;
   }
   .back {
     text-decoration: none;

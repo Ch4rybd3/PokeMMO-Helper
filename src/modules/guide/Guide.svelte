@@ -5,6 +5,7 @@
   import GuideList from './GuideList.svelte';
   import GuideEditor from './GuideEditor.svelte';
   import SharedGuide from './SharedGuide.svelte';
+  import PublishedGuide from './PublishedGuide.svelte';
 
   let core = $state(null);
   loadCore().then((c) => (core = c));
@@ -15,6 +16,10 @@
 {:else if route.path === '/guide/edit'}
   {#key route.query.id}
     <GuideEditor {core} id={route.query.id} />
+  {/key}
+{:else if route.path === '/guide/p'}
+  {#key route.query.id}
+    <PublishedGuide {core} id={route.query.id} />
   {/key}
 {:else if route.path === '/guide/view'}
   <SharedGuide {core} data={route.query.d} />

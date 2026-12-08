@@ -1,12 +1,11 @@
 <script>
   import { t } from '../../lib/i18n.svelte.js';
-  import { TYPES, effectiveness } from '../../lib/pokemon.js';
   import { emptyMon, pasteToText } from '../../lib/showdown.js';
-  import TypeBadge from '../../components/TypeBadge.svelte';
-  import MonCard from './MonCard.svelte';
-  import MonEditor from './MonEditor.svelte';
+  import MonCard from '../../components/team/MonCard.svelte';
+  import MonEditor from '../../components/team/MonEditor.svelte';
+  import CoverageTable from '../../components/team/CoverageTable.svelte';
 
-  let { block, editing, resolve, core } = $props();
+  let { block, editing, resolve = () => null, core, coverage = true } = $props();
   let open = $state(null); // uid of the mon being edited
   let copied = $state(false);
 
@@ -27,14 +26,6 @@
     setTimeout(() => (copied = false), 1500);
   }
 
-  let weak = $derived.by(() => {
-    const species = block.mons.map((m) => core.species(m.species)).filter(Boolean);
-    if (species.length < 2) return [];
-    return TYPES.map((ty) => {
-      const mult = species.map((p) => effectiveness(ty, p.types));
-      return { ty, weak: mult.filter((x) => x > 1).length, resist: mult.filter((x) => x < 1).length };
-    }).filter((x) => x.weak || x.resist);
-  });
 </script>
 
 <div class="paste panel" id="paste-{block.id}">
@@ -73,18 +64,10 @@
     {/if}
   </div>
 
-  {#if weak.length}
+  {#if coverage && block.mons.filter((m) => core.species(m.species)).length >= 2}
     <details class="weak">
       <summary class="muted">{t('guide.coverage')}</summary>
-      <div class="weaklist">
-        {#each weak as w}
-          <span class="w">
-            <TypeBadge type={w.ty} small />
-            {#if w.weak}<b class="bad">{w.weak}↓</b>{/if}
-            {#if w.resist}<b class="good">{w.resist}↑</b>{/if}
-          </span>
-        {/each}
-      </div>
+      <CoverageTable mons={block.mons} {core} />
     </details>
   {/if}
 </div>
@@ -135,24 +118,7 @@
     margin-top: 0.75rem;
   }
   .weak summary {
+    margin-bottom: 0.5rem;
     cursor: pointer;
-  }
-  .weaklist {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.4rem;
-  }
-  .w {
-    display: inline-flex;
-    gap: 0.2rem;
-    align-items: center;
-    font-size: 0.8rem;
-  }
-  .bad {
-    color: var(--bad);
-  }
-  .good {
-    color: var(--good);
   }
 </style>

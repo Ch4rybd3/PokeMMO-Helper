@@ -1,7 +1,9 @@
 <script>
   import { settings } from '../lib/settings.svelte.js';
   import { t, LANGS } from '../lib/i18n.svelte.js';
-  let { onclose } = $props();
+  import { auth, logout } from '../lib/auth.svelte.js';
+  import UserBadge from './UserBadge.svelte';
+  let { onclose, onlogin } = $props();
 </script>
 
 <div class="backdrop" onclick={onclose} role="presentation"></div>
@@ -30,6 +32,16 @@
     <input type="number" step="15" bind:value={settings.clockOffset} />
     <small class="muted">{t('settings.clockHelp')}</small>
   </label>
+  <div class="account">
+    <h3>{t('auth.account')}</h3>
+    {#if auth.user}
+      <UserBadge login={auth.user.login} avatar={auth.user.avatar} />
+      <button onclick={logout}>{t('auth.logout')}</button>
+    {:else}
+      <p class="muted small">{t('auth.noAccounts')}</p>
+      <button onclick={onlogin}>🔑 {t('auth.adminLogin')}</button>
+    {/if}
+  </div>
 </aside>
 
 <style>
@@ -64,6 +76,21 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+  }
+  .account {
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .account h3 {
+    margin: 0;
+  }
+  .small {
+    font-size: 0.82rem;
+    margin: 0;
   }
   label.row {
     flex-direction: row;

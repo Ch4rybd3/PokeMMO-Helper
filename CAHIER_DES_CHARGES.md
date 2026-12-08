@@ -258,7 +258,20 @@ Voir la section 5.
 - [x] Poke-Breed : pyramide équilibrée, coûts incompressibles, parents à réunir, capacités Œuf et pères
 - [x] Poke-Guide : blocs texte (Markdown + barre d'outils) et Pokepastes illimités, options/alternatives, wikilinks, import texte/pokepast.es, lien de partage, export
 
-## 9. À vérifier / prochaines étapes
+## 9. V2 (livrée)
+
+- [x] Pokédex (liste triable + fiches complètes)
+- [x] Team Builder + analyse de couverture (composants partagés avec Poke-Guide)
+- [x] Move Finder (4 slots, méthodes d'apprentissage, contraintes capacités Œuf)
+- [x] Egg Move Chain Finder (chaînes multi-étapes)
+- [x] Calendrier saisons / heures + Pokémon qui arrivent / partent
+- [x] Changelog des données détaillé (rencontres, équilibrages, attaques) + bandeau de version
+- [x] Recherche globale Ctrl+K, bascule clair/sombre
+- [x] Comptes : OWNER via token GitHub, guides publiés (commit dans le repo), brouillons locaux pour tous
+- Abandonné : EV Training Planner (déjà couvert en jeu, spots saisonniers)
+- Plus tard : comptes joueurs (migration vers serveur perso + tunnel Cloudflare)
+
+## 10. À vérifier / prochaines étapes
 
 - Alignement exact de l'horloge en jeu (réglage de décalage dispo en attendant).
 - Signification du `rarity_flags = 512`.

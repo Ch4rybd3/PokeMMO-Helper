@@ -6,12 +6,36 @@
   import Clock from './components/Clock.svelte';
   import Settings from './components/Settings.svelte';
   import Home from './components/Home.svelte';
+  import GlobalSearch from './components/GlobalSearch.svelte';
+  import DataBanner from './components/DataBanner.svelte';
+  import LoginDialog from './components/LoginDialog.svelte';
+  import UserBadge from './components/UserBadge.svelte';
+  import { settings } from './lib/settings.svelte.js';
+  import { auth, logout } from './lib/auth.svelte.js';
 
   let showSettings = $state(false);
+  let showSearch = $state(false);
+  let showLogin = $state(false);
+  let showUser = $state(false);
+  let navModules = $derived(modules.filter((m) => m.nav !== false));
+
+  function onkey(e) {
+    const tag = e.target?.tagName;
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      showSearch = !showSearch;
+    } else if (e.key === '/' && !typing && !showSearch) {
+      e.preventDefault();
+      showSearch = true;
+    }
+  }
   let current = $derived(findModule(route.path));
   let meta = $state(null);
   loadCore().then((c) => (meta = c.meta));
 </script>
+
+<svelte:window onkeydown={onkey} />
 
 <header class="top">
   <a class="brand" href={href('/')}>
@@ -19,18 +43,44 @@
     <span>PokeMMO <b>Helper</b></span>
   </a>
   <nav>
-    {#each modules as m (m.id)}
+    {#each navModules as m (m.id)}
       <a href={href(m.path)} class:active={current?.id === m.id}><span aria-hidden="true">{m.icon}</span> {t(m.nameKey)}</a>
     {/each}
   </nav>
   <div class="right">
-    <Clock />
+    <button class="search" onclick={() => (showSearch = true)} title="Ctrl+K">🔍 <span>{t('search.title')}</span> <kbd>Ctrl K</kbd></button>
+    <a href={href('/calendar')} class="clocklink"><Clock /></a>
+    <button class="icon" title={t('settings.theme')} aria-label={t('settings.theme')} onclick={() => (settings.theme = settings.theme === 'dark' ? 'light' : 'dark')}>{settings.theme === 'dark' ? '☀️' : '🌙'}</button>
+    {#if auth.user}
+      <div class="user">
+        <button class="ghost" onclick={() => (showUser = !showUser)}><UserBadge login={auth.user.login} avatar={auth.user.avatar} small /></button>
+        {#if showUser}
+          <div class="menu panel">
+            <button class="ghost" onclick={() => { logout(); showUser = false; }}>{t('auth.logout')}</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
     <button class="icon" title={t('nav.settings')} aria-label={t('nav.settings')} onclick={() => (showSettings = !showSettings)}>⚙</button>
   </div>
 </header>
+<DataBanner />
+
+{#if showSearch}
+  <GlobalSearch onclose={() => (showSearch = false)} />
+{/if}
+{#if showLogin}
+  <LoginDialog onclose={() => (showLogin = false)} />
+{/if}
 
 {#if showSettings}
-  <Settings onclose={() => (showSettings = false)} />
+  <Settings
+    onclose={() => (showSettings = false)}
+    onlogin={() => {
+      showSettings = false;
+      showLogin = true;
+    }}
+  />
 {/if}
 
 <main>
@@ -50,7 +100,7 @@
 </main>
 
 <footer>
-  <span class="by">{t('footer.by')} <b>Ch4rybd3</b></span>
+  <span class="by">{t('footer.by')} <UserBadge login="Ch4rybd3" small /></span>
   <span class="muted">
     {#if meta}{t('footer.data')}: dump {new Date(meta.importedAt).toLocaleDateString()} · {meta.hash}{/if}
   </span>
@@ -60,6 +110,7 @@
 <style>
   .top {
     position: sticky;
+    row-gap: 0.4rem;
     top: 0;
     z-index: 40;
     display: flex;
@@ -93,7 +144,9 @@
     flex-wrap: wrap;
   }
   nav a {
-    padding: 0.4rem 0.7rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.92rem;
+    white-space: nowrap;
     border-radius: 8px;
     color: var(--text);
     text-decoration: none;
@@ -127,8 +180,48 @@
     border-top: 1px solid var(--border);
     font-size: 0.85rem;
   }
-  .by b {
-    color: var(--accent);
+  .by {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  kbd {
+    font-size: 0.68rem;
+    padding: 0.05rem 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: inherit;
+  }
+  .clocklink {
+    text-decoration: none;
+    color: inherit;
+  }
+  .user {
+    position: relative;
+  }
+  .user > button {
+    padding: 0.2rem 0.4rem;
+  }
+  .menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    padding: 0.3rem;
+    z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 1250px) {
+    .search span,
+    .search kbd {
+      display: none;
+    }
   }
   .small {
     margin-left: auto;

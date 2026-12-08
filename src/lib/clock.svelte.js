@@ -48,3 +48,18 @@ export function seasonList(set) {
   if (s.includes('ANY') || SEASONS.every((x) => s.includes(x))) return ['ANY'];
   return SEASONS.filter((x) => s.includes(x));
 }
+
+/** Next `n` time-of-day changes from `date`: [{ time, at: Date }]. */
+export function upcomingPeriods(date, offset = 0, n = 8) {
+  const min = gameMinutes(date, offset);
+  const out = [];
+  for (let cycle = 0; out.length < n; cycle++) {
+    for (let i = 0; i < 3 && out.length < n; i++) {
+      const target = PERIOD_START[i] + cycle * 1440;
+      const delta = target - min;
+      if (delta <= 0) continue;
+      out.push({ time: TIMES[i], at: new Date(date.getTime() + (delta / 4) * 60000) });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at).slice(0, n);
+}

@@ -1,7 +1,7 @@
 <script>
-  import Sprite from '../../components/Sprite.svelte';
-  import TypeBadge from '../../components/TypeBadge.svelte';
-  import ItemIcon from '../../components/ItemIcon.svelte';
+  import Sprite from '../Sprite.svelte';
+  import TypeBadge from '../TypeBadge.svelte';
+  import ItemIcon from '../ItemIcon.svelte';
   import { STATS, TYPE_COLORS, calcStats, natureOf } from '../../lib/pokemon.js';
   import { renderMarkdown } from '../../lib/markdown.js';
   import { t } from '../../lib/i18n.svelte.js';
