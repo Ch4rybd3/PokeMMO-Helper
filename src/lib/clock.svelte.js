@@ -63,3 +63,15 @@ export function upcomingPeriods(date, offset = 0, n = 8) {
   }
   return out.sort((a, b) => a.at - b.at).slice(0, n);
 }
+
+// Roaming legendaries rotate every real month (UTC), on a 3-month cycle:
+//   Jan, Apr, Jul, Oct: Zapdos (Kanto) & Entei (Johto)
+//   Feb, May, Aug, Nov: Moltres (Kanto) & Suicune (Johto)
+//   Mar, Jun, Sep, Dec: Articuno (Kanto) & Raikou (Johto)
+export const LEGENDARY_ROTATION = [
+  { Kanto: 145, Johto: 244 },
+  { Kanto: 146, Johto: 245 },
+  { Kanto: 144, Johto: 243 },
+];
+/** Roaming legendaries of a 0-based UTC month: { Kanto: dexId, Johto: dexId }. */
+export const legendariesOf = (month) => LEGENDARY_ROTATION[((month % 3) + 3) % 3];

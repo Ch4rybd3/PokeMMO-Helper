@@ -3,7 +3,8 @@
   import { t } from '../../lib/i18n.svelte.js';
   import { href } from '../../lib/router.svelte.js';
   import { settings } from '../../lib/settings.svelte.js';
-  import { current, clock, SEASONS, upcomingPeriods } from '../../lib/clock.svelte.js';
+  import { current, clock, SEASONS, upcomingPeriods, legendariesOf } from '../../lib/clock.svelte.js';
+  import Sprite from '../../components/Sprite.svelte';
   import { iconUrl } from '../../lib/pokemon.js';
 
   const SICON = { SP: '🌸', SU: '🌞', AU: '🍂', WI: '❄️' };
@@ -42,6 +43,9 @@
       leaving: sort([...now].filter((id) => !next.has(id))),
     };
   });
+  let legNow = $derived(legendariesOf(month));
+  let legNext = $derived(legendariesOf(month + 1));
+  const LEG_REGIONS = ['Kanto', 'Johto'];
   const fmtTime = (d) => d.toLocaleTimeString(settings.lang, { hour: '2-digit', minute: '2-digit' });
 </script>
 
@@ -66,6 +70,33 @@
   </div>
 </div>
 
+{#if core}
+  <div class="panel legend">
+    <h3>🐦 {t('cal.legendTitle')}</h3>
+    <div class="leggrid">
+      {#each LEG_REGIONS as reg}
+        {@const p = core.dexById.get(legNow[reg])}
+        {@const n = core.dexById.get(legNext[reg])}
+        <div class="leg">
+          <span class="lbl">{reg}</span>
+          {#if p}
+            <a href={href('/dex', { id: p.id })} class="cur-leg">
+              <Sprite {p} size={80} shiny={false} />
+              <b>{p.name}</b>
+            </a>
+          {/if}
+          {#if n}
+            <a href={href('/dex', { id: n.id })} class="next-leg muted">
+              {t('cal.legendNext', { m: monthName((month + 1) % 12) })} <img src={iconUrl(n)} alt="" /> {n.name}
+            </a>
+          {/if}
+        </div>
+      {/each}
+    </div>
+    <p class="muted small">{t('cal.legendNote', { n: c.seasonEndsInDays })}</p>
+  </div>
+{/if}
+
 <div class="cols">
   <div class="panel">
     <h3>{t('cal.upcoming')}</h3>
@@ -85,6 +116,15 @@
         <div class="m" class:cur={m === month} style:--c={SCOLOR[s]}>
           <span class="mn">{monthName(m)}</span>
           <span>{SICON[s]} {t('season.' + s)}</span>
+          {#if core}
+            {@const lg = legendariesOf(m)}
+            <span class="legs">
+              {#each LEG_REGIONS as reg}
+                {@const p = core.dexById.get(lg[reg])}
+                {#if p}<img src={iconUrl(p)} alt={p.name} title="{p.name} ({reg})" />{/if}
+              {/each}
+            </span>
+          {/if}
         </div>
       {/each}
     </div>
@@ -200,6 +240,51 @@
     font-weight: 600;
     text-transform: capitalize;
   }
+  .legend {
+    margin-top: 1rem;
+  }
+  .leggrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .leg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .cur-leg {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 1.3rem;
+  }
+  .cur-leg:hover b {
+    color: var(--accent);
+  }
+  .next-leg {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  .next-leg img {
+    width: 32px;
+    height: 32px;
+    image-rendering: pixelated;
+  }
+  .legs {
+    display: flex;
+    margin-top: 0.1rem;
+  }
+  .legs img {
+    width: 28px;
+    height: 28px;
+    image-rendering: pixelated;
+  }
   .head {
     display: flex;
     justify-content: space-between;
@@ -230,6 +315,7 @@
   }
   @media (max-width: 800px) {
     .now,
+    .leggrid,
     .cols,
     .diff {
       grid-template-columns: 1fr;
